@@ -407,8 +407,9 @@ class ProductController extends Controller
         }
 
 
-        if ($request->hasFile('images')) {
-            // delete old images if you want to replace
+        $images = $request->file('images');
+
+        if ($images) {
             foreach ($product->productImages as $oldImage) {
                 if (file_exists(public_path($oldImage->image))) {
                     unlink(public_path($oldImage->image));
@@ -416,15 +417,21 @@ class ProductController extends Controller
                 $oldImage->delete();
             }
 
-            foreach ($request->file('images') as $image) {
+            if (!is_array($images)) {
+                $images = [$images];
+            }
+
+            foreach ($images as $image) {
                 $imageName = uniqid() . '.' . $image->getClientOriginalExtension();
                 $image->move(public_path('upload/product'), $imageName);
+
                 ProductImage::create([
                     'product_info_id' => $product->id,
                     'image' => 'upload/product/' . $imageName,
                 ]);
             }
         }
+
 
         return response()->json([
             'status' => true,
